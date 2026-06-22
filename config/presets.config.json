@@ -1,0 +1,14 @@
+{
+  "_comment": "Single preset for the medical intake experience. `default_persona_id` is the reference Tavus persona to copy when no user-owned ID is configured — `npm run init` copies it into the user's Tavus account.",
+  "presets": [
+    {
+      "id": "medical-intake",
+      "title": "Medical Intake",
+      "description": "Complete a structured patient intake with an AI that collects demographics, symptoms, history, medications, and consent.",
+      "icon": "medical",
+      "persona_id": "pa5ad6596ef5",
+      "replica_id": "rf4e9d9790f0",
+      "default_persona_id": "pa5ad6596ef5"
+    }
+  ]
+}

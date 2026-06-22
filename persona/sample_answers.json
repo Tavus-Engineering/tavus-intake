@@ -1,0 +1,9 @@
+{
+  "_comment": "Pre-canned patient answers per objective. Surfaced via the 'Inject Sample answer' button in the dev inspector during a live call so demo runners can role-play without having to think up answers on the fly. Voice input still works normally — this is purely an additive shortcut. Keys are objective_name strings (matching what the persona on Tavus emits). Add or rename to match your own persona's objective_names.",
+  "data": {
+    "greeting": "Hi, yeah I'm ready — thanks. My name is Sarah Mitchell. That's M-I-T-C-H-E-L-L. First time doing one of these virtual check-ins, so just let me know what you need.",
+    "visit_documented": "I've been having this sharp pain in my right knee for about two weeks now. It started after a hike and it's mostly when I go up stairs or stand up from sitting. I don't really have much medical history — I had my appendix out when I was a teenager and I take a daily allergy pill in the spring, but that's about it.",
+    "assessment_complete": "It's not unbearable, I can still walk and do most things, but it's been getting in the way of my morning runs and it hasn't really improved. I'd probably call it a five out of ten? I also wanted to mention — my mom had a meniscus tear at around my age, so I'm a little worried it might be something similar.",
+    "confirmation": "Yes, that all sounds right. Sarah Mitchell, right knee pain for about two weeks since a hike, no major medical history, and the bit about my mom's meniscus tear. That covers it."
+  }
+}
