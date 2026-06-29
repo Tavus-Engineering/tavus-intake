@@ -10,7 +10,7 @@ This folder contains architecture and customization documentation for the fronte
 |------|---------------|
 | [architecture.md](architecture.md) | Screen flow, FSM states, data flow diagram, key architectural principles |
 | [customization.md](customization.md) | Step-by-step instructions for common changes (intake fields, guardrails, perception, replica, branding) |
-| [tavus-features.md](tavus-features.md) | Inventory of which Tavus platform features are used and how (replicas, personas, objectives, guardrails, LLM tools, Raven, Sparrow, closed captions, noise cancellation, live transcription) |
+| [tavus-features.md](tavus-features.md) | Inventory of which Tavus platform features are used and how (replicas, personas, objectives, guardrails, LLM tools, Raven, Sparrow, closed captions, live transcription) |
 | [walkthrough.md](walkthrough.md) | End-to-end walkthrough from `git clone` to a completed intake session and the clinician intake report |
 
 ## When to Read These

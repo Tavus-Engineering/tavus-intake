@@ -109,10 +109,6 @@ The TranscriptPanel mounts beside the video as an in-flow flex item when the use
 
 Conversations are also created with `properties.max_call_duration: 600` (in seconds). Tavus force-ends the call after 10 minutes server-side. The IntakeScreen mirrors the cap with a live `MM:SS / 10:00` timer in the title bar and triggers a graceful leave at 10:00 so the UI ends cleanly at the same moment.
 
-## Noise Cancellation
-
-Daily.js exposes a noise cancellation processor via `updateInputSettings`. It is applied automatically by default on mount via a `daily.updateInputSettings({ audio: { processor: { type: "noise-cancellation" } } })` effect — there is no user-facing toggle (the previous toggle button was removed). The logic lives in `src/components/intake/CallControlBar.tsx`.
-
 ## Magic Canvas
 
 Magic Canvas renders persona-driven input/question cards during the call — the name text-input, the date-of-birth calendar, and the urgency question card. Submitted values flow back into the conversation context. Magic Canvas is a preview feature that must be enabled for your account on production (the app talks to prod only).
