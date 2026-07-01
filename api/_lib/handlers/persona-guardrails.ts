@@ -1,8 +1,8 @@
 /**
  * Handler: GET /api/persona/guardrails
  * Fetches guardrails from the Tavus API by:
- *   1. GET /v2/personas/{persona_id} → guardrails_id
- *   2. GET /v2/guardrails/{guardrails_id} → guardrail data array
+ *   1. GET /v2/personas/{persona_id} → guardrail_ids (array of individual ids)
+ *   2. GET /v2/guardrails/{id} for each id → one guardrail object each
  *
  * Returns the raw `data` array of guardrail entries.
  */
@@ -14,6 +14,27 @@ interface TavusGuardrail {
   guardrail_name: string;
   guardrail_prompt: string;
   modality: string;
+}
+
+/** Fetch a single guardrail by id and normalize to the shared shape. */
+async function fetchGuardrailById(
+  id: string,
+  apiKey: string
+): Promise<TavusGuardrail | null> {
+  const res = await fetch(`${TAVUS_API_BASE}/v2/guardrails/${id}`, {
+    headers: { "x-api-key": apiKey },
+  });
+  if (!res.ok) {
+    console.warn(`[persona/guardrails] guardrail ${id} fetch failed:`, res.status);
+    return null;
+  }
+  const g = (await res.json()) as Partial<TavusGuardrail>;
+  if (!g.guardrail_name) return null;
+  return {
+    guardrail_name: g.guardrail_name,
+    guardrail_prompt: g.guardrail_prompt ?? "",
+    modality: g.modality ?? "verbal",
+  };
 }
 
 export async function personaGuardrails(req: RouteRequest): Promise<RouteResponse> {
@@ -32,7 +53,7 @@ export async function personaGuardrails(req: RouteRequest): Promise<RouteRespons
   }
 
   try {
-    // Step 1: Get persona to find guardrails_id
+    // Step 1: Get persona to find guardrail_ids
     const personaRes = await fetch(
       `${TAVUS_API_BASE}/v2/personas/${personaId}`,
       { headers: { "x-api-key": apiKey } }
@@ -44,27 +65,17 @@ export async function personaGuardrails(req: RouteRequest): Promise<RouteRespons
       return { status: personaRes.status, body: { error: text } };
     }
 
-    const persona = (await personaRes.json()) as { guardrails_id?: string };
-    const guardrailsId = persona.guardrails_id;
+    const persona = (await personaRes.json()) as { guardrail_ids?: string[] | null };
+    const ids = persona.guardrail_ids ?? [];
 
-    if (!guardrailsId) {
+    if (ids.length === 0) {
       return { status: 200, body: { data: [] } };
     }
 
-    // Step 2: Fetch guardrails
-    const guardrailsRes = await fetch(
-      `${TAVUS_API_BASE}/v2/guardrails/${guardrailsId}`,
-      { headers: { "x-api-key": apiKey } }
-    );
-
-    if (!guardrailsRes.ok) {
-      const text = await guardrailsRes.text();
-      console.error("[persona/guardrails] Guardrails fetch failed:", guardrailsRes.status, text);
-      return { status: guardrailsRes.status, body: { error: text } };
-    }
-
-    const guardrailsData = (await guardrailsRes.json()) as { data?: TavusGuardrail[] };
-    const data: TavusGuardrail[] = guardrailsData.data ?? [];
+    // Step 2: Fetch each guardrail individually. Drop any that fail so one bad
+    // id never blanks the whole set.
+    const fetched = await Promise.all(ids.map((id) => fetchGuardrailById(id, apiKey)));
+    const data = fetched.filter((g): g is TavusGuardrail => g !== null);
 
     return { status: 200, body: { data } };
   } catch (err) {
