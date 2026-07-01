@@ -19,12 +19,12 @@ All Tavus API calls go to production (`https://tavusapi.com`) — the base URL i
 
 The `persona_id` and `replica_id` are **not** env vars — set them in `config/presets.config.json` (under `presets[0]`), which is the single source of truth:
 
-1. **`persona_id`** — required. Pick an existing persona at [platform.tavus.io/personas](https://platform.tavus.io/personas) and paste its ID, or run `npm run init` to copy a reference persona into your account and write the ID into the preset.
-2. **`replica_id`** — optional. If set, overrides the persona's default replica. Browse replicas at [platform.tavus.io/replicas](https://platform.tavus.io/replicas).
+1. **`persona_id`** — required. Pick an existing PAL at [maker.tavus.io/dev/pals](https://maker.tavus.io/dev/pals) and paste its ID, or run `npm run init` to copy a reference PAL into your account and write the ID into the preset.
+2. **`replica_id`** — optional. If set, overrides the PAL's default face. Browse faces at [maker.tavus.io/dev/faces](https://maker.tavus.io/dev/faces).
 
-## 2. Configure the Persona
+## 2. Configure the PAL
 
-The persona — system prompt, intake objectives, guardrails, perception (Raven), and turn-taking (Sparrow) — is created and edited in the [Tavus dashboard](https://platform.tavus.io/personas) or via the Tavus API. The deployed persona is the source of truth; there are no local persona definition files. Point `presets[0].persona_id` in `config/presets.config.json` at it (or run `npm run init` to copy a reference persona and have its ID written for you). The app fetches the persona's objectives, guardrails, and tools live at runtime.
+The PAL — system prompt, intake objectives, guardrails, perception (Raven), and turn-taking (Sparrow) — is created and edited in the [Tavus dashboard](https://maker.tavus.io/dev/pals) or via the Tavus API. The deployed PAL is the source of truth; there are no local PAL definition files. Point `presets[0].persona_id` in `config/presets.config.json` at it (or run `npm run init` to copy a reference PAL and have its ID written for you). The app fetches the PAL's objectives, guardrails, and tools live at runtime.
 
 **Key rule**: keep the consent objective on `confirmation_mode: "manual"` — explicit patient consent is a legal and ethical requirement, so don't switch it to `"auto"`.
 
@@ -59,7 +59,7 @@ Before any screen renders, `App.tsx` mounts three parallel hooks:
 - `usePersonaGuardrails` → `GET /api/persona/guardrails` → live guardrail definitions for the inspector and `useGuardrailEvents`
 - `usePersonaTools` → `GET /api/persona/tools` → deduped LLM/visual/audio tool list for the inspector's LLM TOOLS column, the `perception_model` string for the PERCEPTION column header, and the layer info (LLM, TTS, Perception, Sparrow models) used elsewhere in the app
 
-By the time the patient hits the lobby, the app already knows the persona's full structure.
+By the time the patient hits the lobby, the app already knows the PAL's full structure.
 
 ### Entry: LOBBY
 
@@ -87,23 +87,23 @@ When the patient clicks the join button:
 
 ### IntakeScreen — INTRO Phase
 
-The Daily.js client connects to the conversation URL. The AI coordinator replica appears in the window-frame styled video stage. The title bar runs a live `MM:SS / 10:00` timer that mirrors the server-enforced `max_call_duration: 600` — when it hits 10:00 the UI triggers a graceful leave at the same moment Tavus force-ends the call. The 4-button control bar at the bottom of the frame has microphone, camera, CC (transcript), and end intake — all monochrome. The user mic is muted during INTRO so the greeting plays uninterrupted.
+The Daily.js client connects to the conversation URL. The AI coordinator face appears in the window-frame styled video stage. The title bar runs a live `MM:SS / 10:00` timer that mirrors the server-enforced `max_call_duration: 600` — when it hits 10:00 the UI triggers a graceful leave at the same moment Tavus force-ends the call. The 4-button control bar at the bottom of the frame has microphone, camera, CC (transcript), and end intake — all monochrome. The user mic is muted during INTRO so the greeting plays uninterrupted.
 
-When the CC button is pressed, the `TranscriptPanel` mounts beside the video as an in-flow flex item — the video shrinks to make room (no overlay). The transcript is selectable and copy-pasteable, with a "Copy all" button next to the close ×. Per Tavus docs, both user and replica text come from `conversation.utterance.streaming` (progressive per-turn, keyed by `inference_id`, accumulated text replaces in place so interruptions display correctly). Entries are ordered by Tavus' `seq` (globally monotonic).
+When the CC button is pressed, the `TranscriptPanel` mounts beside the video as an in-flow flex item — the video shrinks to make room (no overlay). The transcript is selectable and copy-pasteable, with a "Copy all" button next to the close ×. Per Tavus docs, both user and face text come from `conversation.utterance.streaming` (progressive per-turn, keyed by `inference_id`, accumulated text replaces in place so interruptions display correctly). Entries are ordered by Tavus' `seq` (globally monotonic).
 
-The coordinator opens with a warm greeting, introduces itself, and explains what information it will collect. The Developer Inspector is always rendered as a right-docked, collapsible developer panel. It boots collapsed (a small terminal-style toggle) so it never covers the replica; expanded, it docks against the right edge as a full-height panel with a pinned Live State vitals strip below the header (status + elapsed, who's speaking, current objective + progress, guardrail counter) above two tabs — an Inspector tab wrapping the `DeveloperInspector` panel (objective progress, live guardrails, captured tools, Raven perception state) and an Events tab (severity-colored CVI event console). Open/closed state + active tab persist in localStorage under `medical-intake.dev-panel.v3`. The running utterance log lives in the separate `TranscriptPanel` (toggled by the CC button) — it is no longer a tab inside the inspector. Every column reads exclusively from the Tavus API or live CVI events — no hardcoded fallbacks.
+The coordinator opens with a warm greeting, introduces itself, and explains what information it will collect. The Developer Inspector is always rendered as a right-docked, collapsible developer panel. It boots collapsed (a small terminal-style toggle) so it never covers the face; expanded, it docks against the right edge as a full-height panel with a pinned Live State vitals strip below the header (status + elapsed, who's speaking, current objective + progress, guardrail counter) above two tabs — an Inspector tab wrapping the `DeveloperInspector` panel (objective progress, live guardrails, captured tools, Raven perception state) and an Events tab (severity-colored CVI event console). Open/closed state + active tab persist in localStorage under `medical-intake.dev-panel.v3`. The running utterance log lives in the separate `TranscriptPanel` (toggled by the CC button) — it is no longer a tab inside the inspector. Every column reads exclusively from the Tavus API or live CVI events — no hardcoded fallbacks.
 
 Raven begins running ambient awareness queries in the background:
 - "Does the patient appear distressed, anxious, or in pain?"
 - "Is the patient alone in the room, or is someone else visible?"
 
-If the patient is not alone (another person visible in frame), the `patient_alone` guardrail (or whatever visual guardrails the persona declares) trips — the inspector flags it, and the coordinator may pause or redirect before collecting PHI.
+If the patient is not alone (another person visible in frame), the `patient_alone` guardrail (or whatever visual guardrails the PAL declares) trips — the inspector flags it, and the coordinator may pause or redirect before collecting PHI.
 
 ### IntakeScreen — COLLECTING Phase
 
 The first objective activates and the FSM transitions to COLLECTING. The `conversation.objective.activated` CVI event fires. `InteractionBus` dispatches it to `useObjectiveEvents`, which calls `experience.activateObjective(<objective_name>)`. The progress bar highlights the first section.
 
-The objectives are defined on the persona and fetched live (`GET /api/persona/objectives`) — the frontend hardcodes none of them. The deployed persona's chain is `greeting → visit_documented → assessment_complete → confirmation`:
+The objectives are defined on the PAL and fetched live (`GET /api/persona/objectives`) — the frontend hardcodes none of them. The deployed PAL's chain is `greeting → visit_documented → assessment_complete → confirmation`:
 
 **`greeting`** — outputs: `first_name`, `last_name`
 
@@ -125,7 +125,7 @@ Each objective fires `conversation.objective.completed` (carrying any `output_va
 
 ### Transition to Results
 
-When the leave flow runs (End intake button, title-bar close, `end_conversation` tool call from the replica, or the 10-minute timer hitting the cap):
+When the leave flow runs (End intake button, title-bar close, `end_conversation` tool call from the face, or the 10-minute timer hitting the cap):
 1. `IntakeScreen.initiateLeave` calls `conversation.end()` to terminate the CVI session
 2. The screen waits up to 5s for the `conversation.perception-analysis` event to arrive (so Raven's end-of-call analysis is captured)
 3. `experience.finishSession(observations)` runs — `SessionResult` is assembled from accumulated objective outputs and perception observations
@@ -134,7 +134,7 @@ When the leave flow runs (End intake button, title-bar close, `end_conversation`
 
 ### ResultsScreen
 
-A patient-facing thank-you card — the terminal screen. It has the clinic name eyebrow, "Thanks for completing the intake." heading, and the notice that **the clinical team will review your intake before your appointment**. A **View summary** button opens the clinician-facing ReportScreen, which renders the intake summary produced by the persona's `submit_intake_report` post-call tool (via `useIntakeReport`, which polls `GET /api/conversation/get` until Tavus finishes the tool a few seconds after the call ends).
+A patient-facing thank-you card — the terminal screen. It has the clinic name eyebrow, "Thanks for completing the intake." heading, and the notice that **the clinical team will review your intake before your appointment**. A **View summary** button opens the clinician-facing ReportScreen, which renders the intake summary produced by the PAL's `submit_intake_report` post-call tool (via `useIntakeReport`, which polls `GET /api/conversation/get` until Tavus finishes the tool a few seconds after the call ends).
 
 Below the card a divider separates a 5-pill "How was this experience?" rating row.
 
@@ -164,14 +164,14 @@ npm run preview  # Preview the production build locally
 The fastest path to a different intake type (e.g., mental health intake, pediatric check-in, telehealth referral):
 
 ```bash
-# Edit the persona in the Tavus dashboard:
+# Edit the PAL in the Tavus dashboard:
 # - objectives: new sections and fields
 # - system prompt + perception tuned for the context
 # - guardrails (Tavus dashboard or Guardrails API)
 
 npm run validate
 
-# Point config/presets.config.json at the persona (set persona_id / replica_id)
+# Point config/presets.config.json at the PAL (set persona_id / replica_id)
 # (no other frontend changes needed — captured output_variables flow into
 # SessionResult.objectiveOutputs automatically)
 

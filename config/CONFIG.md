@@ -2,7 +2,7 @@
 
 ## What Lives Here
 
-This folder holds the **frontend configuration** — the files that tell the web application how to present the intake experience. These are separate from the persona definition (which lives in `persona/` and gets sent to the Tavus API). Config files never leave the browser; they're imported at build time and used by React hooks and components.
+This folder holds the **frontend configuration** — the files that tell the web application how to present the intake experience. These are separate from the PAL definition (which lives in `persona/` and gets sent to the Tavus API). Config files never leave the browser; they're imported at build time and used by React hooks and components.
 
 There are two config files:
 
@@ -11,11 +11,11 @@ There are two config files:
 | `presets.config.json` | The single medical intake preset (persona_id, replica_id, title, description) |
 | `branding.config.json` | Clinic display name (rendered as the ResultsScreen eyebrow) |
 
-> **Where did `perception.config.json` go?** Perception queries (visual, audio, end-of-call analysis) live on the Tavus persona under `layers.perception` and are fetched live via `GET /v2/personas/{id}`. There is no longer a local copy in this folder — the persona is the single source of truth. The ResultsScreen renders the markdown headers Raven returns directly as observation labels, so no id→label mapping is needed in the frontend.
+> **Where did `perception.config.json` go?** Perception queries (visual, audio, end-of-call analysis) live on the Tavus PAL under `layers.perception` and are fetched live via `GET /v2/personas/{id}`. There is no longer a local copy in this folder — the PAL is the single source of truth. The ResultsScreen renders the markdown headers Raven returns directly as observation labels, so no id→label mapping is needed in the frontend.
 
 ## presets.config.json
 
-This file defines the intake experience configuration. The medical intake app has a single preset — the intake itself. There is no preset menu and no custom persona wizard; the app boots straight into the Lobby, and the single preset supplies the `persona_id` and `replica_id` for conversation creation.
+This file defines the intake experience configuration. The medical intake app has a single preset — the intake itself. There is no preset menu and no custom PAL wizard; the app boots straight into the Lobby, and the single preset supplies the `persona_id` and `replica_id` for conversation creation.
 
 ```json
 {
@@ -41,9 +41,9 @@ This file defines the intake experience configuration. The medical intake app ha
 | `title` | Display name. Used in the conversation creation payload as the session identifier. |
 | `description` | Human-readable description of the intake type. |
 | `icon` | Icon key (currently `"medical"`). Controls which icon the `IntakeIcon` component renders. |
-| `persona_id` | The Tavus persona ID. **Paste in an existing persona's ID** (or run `npm run init` to copy a reference one). Until it's set, the app cannot create conversations. |
-| `replica_id` | The Tavus replica ID. **Set this during setup.** If left empty, Tavus uses the persona's default replica. |
-| `default_persona_id` | Optional. Reference persona that `npm run init` copies into your Tavus account; leave it as shipped unless you want a different reference. |
+| `persona_id` | The Tavus PAL ID. **Paste in an existing PAL's ID** (or run `npm run init` to copy a reference one). Until it's set, the app cannot create conversations. |
+| `replica_id` | The Tavus face ID. **Set this during setup.** If left empty, Tavus uses the PAL's default face. |
+| `default_persona_id` | Optional. Reference PAL that `npm run init` copies into your Tavus account; leave it as shipped unless you want a different reference. |
 
 ### Why there is only one preset
 
@@ -53,8 +53,8 @@ This repo is designed to be a single-purpose intake experience. The patient arri
 
 `presets[0]` in this file is the single source of truth for `persona_id` and `replica_id` — they are **not** environment variables. You have two options:
 
-- **Use an existing Tavus persona.** Pick one from [platform.tavus.io/personas](https://platform.tavus.io/personas) and paste its ID into `presets[0].persona_id` in this file. Optionally set `presets[0].replica_id` to override the persona's default replica.
-- **Copy a reference persona.** Run `npm run init` — it copies a reference persona into your Tavus account and writes the new `persona_id` directly into `presets[0].persona_id` here. The persona itself is then managed in the Tavus dashboard.
+- **Use an existing Tavus PAL.** Pick one from [maker.tavus.io/dev/pals](https://maker.tavus.io/dev/pals) and paste its ID into `presets[0].persona_id` in this file. Optionally set `presets[0].replica_id` to override the PAL's default face.
+- **Copy a reference PAL.** Run `npm run init` — it copies a reference PAL into your Tavus account and writes the new `persona_id` directly into `presets[0].persona_id` here. The PAL itself is then managed in the Tavus dashboard.
 
 At runtime, `App.tsx` reads `presetsConfig.presets[0]` and uses `persona_id` and `replica_id` from this file when calling `/api/conversation/create`.
 
@@ -78,16 +78,16 @@ Holds the clinic display name. `clinicName` is the only field — it renders as 
 
 Set `clinicName` to your health system or clinic name. The rest of the patient-facing copy (LobbyScreen intro, CTA labels) is hardcoded in the screen components — edit those directly if you need to change them.
 
-## Perception (lives on the persona, not in config)
+## Perception (lives on the PAL, not in config)
 
-Perception queries are configured on the Tavus persona under `layers.perception`. At runtime the app fetches the persona via `GET /api/persona/tools`, surfaces the `perception_model` in the inspector header, and renders the end-of-call `conversation.perception-analysis` markdown directly — section headers Raven returns become observation labels.
+Perception queries are configured on the Tavus PAL under `layers.perception`. At runtime the app fetches the PAL via `GET /api/persona/tools`, surfaces the `perception_model` in the inspector header, and renders the end-of-call `conversation.perception-analysis` markdown directly — section headers Raven returns become observation labels.
 
-To change perception queries, edit the persona in the Tavus dashboard (or via the Tavus API). There is no frontend label mapping to keep in sync.
+To change perception queries, edit the PAL in the Tavus dashboard (or via the Tavus API). There is no frontend label mapping to keep in sync.
 
 ## How Config Connects to Other Parts
 
-- **The persona's objectives** (managed on Tavus, fetched live) define what the AI collects. Captured `output_variables` flow into `SessionResult.objectiveOutputs` — there is no per-field mapping in config or component code.
-- **The persona's `layers.perception`** defines the perception queries (visual, audio, end-of-call analysis). There is no frontend mirror — the deployed persona is the single source of truth, fetched via the Tavus API.
+- **The PAL's objectives** (managed on Tavus, fetched live) define what the AI collects. Captured `output_variables` flow into `SessionResult.objectiveOutputs` — there is no per-field mapping in config or component code.
+- **The PAL's `layers.perception`** defines the perception queries (visual, audio, end-of-call analysis). There is no frontend mirror — the deployed PAL is the single source of truth, fetched via the Tavus API.
 - **`presets.config.json`** is read by `App.tsx` at startup. `presetsConfig.presets[0]` is the single intake preset. `App.tsx` uses it to create the conversation and pass `persona_id` and `replica_id` to the API.
 - **`branding.config.json`** is loaded via `src/lib/config/loader.ts`; its `clinicName` is consumed by `ResultsScreen.tsx`.
 - **`src/lib/config/loader.ts`** imports the two config JSON files, strips `_comment` fields, and validates them against Zod schemas. If your config is malformed, the app won't build.
@@ -95,6 +95,6 @@ To change perception queries, edit the persona in the Tavus dashboard (or via th
 
 ## Common Mistakes
 
-- **Leaving `persona_id` empty** — The most common issue after cloning. The app needs a valid `persona_id` in `presets.config.json` (the single source of truth — it's no longer an env var). Either paste in an existing persona's ID or run `npm run init` to copy a reference persona, which writes the resulting ID here automatically.
+- **Leaving `persona_id` empty** — The most common issue after cloning. The app needs a valid `persona_id` in `presets.config.json` (the single source of truth — it's no longer an env var). Either paste in an existing PAL's ID or run `npm run init` to copy a reference PAL, which writes the resulting ID here automatically.
 - **Adding `_comment` fields without `_` prefix** — The loader strips keys starting with `_`. If you use `comment` instead of `_comment`, Zod validation will reject the unknown field.
 - **Claiming "private and secure" for a non-HIPAA context** — The LobbyScreen copy is hardcoded in the component. If you deploy for a use case that isn't HIPAA-governed, update that patient-facing copy to make accurate claims.

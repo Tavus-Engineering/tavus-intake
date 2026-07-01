@@ -8,13 +8,13 @@ This folder contains Node.js scripts that run outside the browser — validation
 |--------|---------|-------------|
 | `validate-config.ts` | `npm run validate` | Validates `config/*.json` files against Zod schemas |
 | `check-env.ts` | `npm run check-env` | Validates required environment variables are set before dev server starts |
-| `init.ts` | `npm run init` | Copies a reference persona into your Tavus account and writes its `persona_id` into `config/presets.config.json` |
+| `init.ts` | `npm run init` | Copies a reference PAL into your Tavus account and writes its `persona_id` into `config/presets.config.json` |
 
 ## Setup
 
 Setup is manual. Copy `.env.example` to `.env` and fill in `TAVUS_API_KEY`. Set `persona_id` / `replica_id` in `config/presets.config.json` — the single source of truth. Then run `npm run dev`.
 
-> **Personas are managed on Tavus directly.** The persona (system prompt, objectives, guardrails, layers) is created and edited via the [Tavus dashboard](https://platform.tavus.io/personas) or the Tavus API — the deployed persona is the source of truth. Point `presets[0].persona_id` at it. There is no local persona-deployment script.
+> **PALs are managed on Tavus directly.** The PAL (system prompt, objectives, guardrails, layers) is created and edited via the [Tavus dashboard](https://maker.tavus.io/dev/pals) or the Tavus API — the deployed PAL is the source of truth. Point `presets[0].persona_id` at it. There is no local PAL-deployment script.
 
 ## validate-config.ts — Config Validation
 
@@ -55,7 +55,7 @@ Validates that required environment variables are set before the dev server star
 |----------|----------|-------|
 | `TAVUS_API_KEY` | Yes | Must be set — copy `.env.example` to `.env` and paste in your key from [platform.tavus.io/api-keys](https://platform.tavus.io/api-keys) |
 
-> `persona_id` and `replica_id` are **not** env vars — they live in `config/presets.config.json` (`presets[0]`), the single source of truth. `check-env` does not check them; pick an existing persona at [platform.tavus.io/personas](https://platform.tavus.io/personas) and paste its ID in.
+> `persona_id` and `replica_id` are **not** env vars — they live in `config/presets.config.json` (`presets[0]`), the single source of truth. `check-env` does not check them; pick an existing PAL at [maker.tavus.io/dev/pals](https://maker.tavus.io/dev/pals) and paste its ID in.
 
 All Tavus API calls go to production (`https://tavusapi.com`) — the base URL is hardcoded in `api/_lib/handlers/tavus.ts`, not an env var.
 
@@ -64,15 +64,15 @@ All Tavus API calls go to production (`https://tavusapi.com`) — the base URL i
 - You've added new required environment variables (e.g., a HIPAA-compliant logging endpoint)
 - You want to add a connectivity check (e.g., ping the Tavus API on startup)
 
-## init.ts — Reference Persona Setup
+## init.ts — Reference PAL Setup
 
-Copies a reference persona into your Tavus account and writes the new `persona_id` into `config/presets.config.json` (under `presets[0]`). Run it once after setting `TAVUS_API_KEY` in `.env`, unless the preset already points at a custom persona.
+Copies a reference PAL into your Tavus account and writes the new `persona_id` into `config/presets.config.json` (under `presets[0]`). Run it once after setting `TAVUS_API_KEY` in `.env`, unless the preset already points at a custom PAL.
 
 ## How Scripts Connect to Other Parts
 
 - **`config/*.json`** — `validate-config.ts` validates these. Both must be valid for `npm run dev` to start.
 - **`src/lib/config/schema.ts`** — Zod schemas shared between the validation script and the runtime config loader
-- **`config/presets.config.json`** — holds `presets[0].persona_id` / `replica_id`, pointing at a persona in your Tavus account
+- **`config/presets.config.json`** — holds `presets[0].persona_id` / `replica_id`, pointing at a PAL in your Tavus account
 
 ## Adding a New Script
 

@@ -10,13 +10,13 @@ A Tavus CVI-powered medical intake experience. React + Vite frontend with a plat
 - **FSM**: LOBBY → INTRO → COLLECTING → RESULTS (a `WELCOME` enum value exists in the type but is never rendered)
 - **CVI**: `@daily-co/daily-react` provides DailyProvider, useDailyEvent, and video components
 - **API proxy**: Shared handlers in `api/_lib/handlers/` contain all proxy logic. In dev, a Vite plugin (`api/_lib/vite-plugin.ts`) serves them as middleware — no separate backend. In prod, thin platform adapters (`api/conversation/`, `api/persona/`) wrap the same handlers. Shared (non-endpoint) code lives under `api/_lib/` on purpose: Vercel turns every non-`_`-prefixed file under `api/` into a Serverless Function, so the handlers/types/plugin are kept under `_lib/` to avoid deploying ~15 junk functions (which would also exceed the Hobby-tier 12-function cap). See `api/API.md` → "Why `_lib/`?".
-- **Config**: `config/*.json` holds branding and presets. Perception queries live on the persona (`layers.perception`, managed on Tavus) and are fetched live from the Tavus API — no frontend mirror.
-- **Single experience**: One preset in `presets.config.json` drives everything. There is no preset menu and no custom persona wizard — `App.tsx` reads `presetsConfig.presets[0]` directly.
+- **Config**: `config/*.json` holds branding and presets. Perception queries live on the PAL (`layers.perception`, managed on Tavus) and are fetched live from the Tavus API — no frontend mirror.
+- **Single experience**: One preset in `presets.config.json` drives everything. There is no preset menu and no custom PAL wizard — `App.tsx` reads `presetsConfig.presets[0]` directly.
 - **Lobby permission prompt**: a single `getUserMedia({video, audio})` call requests both tracks at once → one combined browser permission prompt. The acquired audio + video tracks are stopped and removed before joining so Daily takes over capture cleanly without re-prompting.
-- **Closed captions + transcript**: conversations are created with `enable_closed_captions: true`. Per Tavus docs, `conversation.utterance.streaming` is the canonical event for **both** user and replica — it fires progressively for each turn with `inference_id`, accumulated `text`, `role`, and a `final` flag, and reflects what was actually spoken (interruptions are handled correctly). Entries are sorted by Tavus' `seq` (globally monotonic) so out-of-order arrivals over the data channel still render chronologically. The single-shot `conversation.utterance` is kept only as a carrier for Raven awareness fields (`user_visual_analysis` / `user_audio_analysis`); its speech payload is ignored. The TranscriptPanel sits beside the video (in-flow flex, the video shrinks when CC is open). Selectable / copy-pasteable with a "Copy all" button next to the close ×.
+- **Closed captions + transcript**: conversations are created with `enable_closed_captions: true`. Per Tavus docs, `conversation.utterance.streaming` is the canonical event for **both** user and face — it fires progressively for each turn with `inference_id`, accumulated `text`, `role`, and a `final` flag, and reflects what was actually spoken (interruptions are handled correctly). Entries are sorted by Tavus' `seq` (globally monotonic) so out-of-order arrivals over the data channel still render chronologically. The single-shot `conversation.utterance` is kept only as a carrier for Raven awareness fields (`user_visual_analysis` / `user_audio_analysis`); its speech payload is ignored. The TranscriptPanel sits beside the video (in-flow flex, the video shrinks when CC is open). Selectable / copy-pasteable with a "Copy all" button next to the close ×.
 - **Call duration**: every conversation is created with `properties.max_call_duration: 600` (Tavus enforces server-side). A live `MM:SS / 10:00` timer in the title bar mirrors the cap and triggers a graceful auto-leave at 10:00.
 - **Call control bar**: 4 buttons — mic / camera / CC / end intake.
-- **Developer Inspector**: always rendered — a right-docked, collapsible developer panel (`FloatingInspector`) portaled to `document.body`. Collapsed, it shows a small terminal-style launcher/toggle (`.dev-panel__toggle`, a chevron that flips ‹ / ›); expanded, it docks against the right edge as a full-height panel. It has three zones: (1) a **Live State vitals strip** pinned below the header (status pill + elapsed MM:SS, who's speaking, current objective + progress, guardrail violation counter); (2) an **Inspector tab** (objectives / guardrails / tools / Perception·Raven); (3) an **Events tab** (severity-colored CVI event console). Open/closed state and the active tab persist in localStorage under key `medical-intake.dev-panel.v3`, but it always **boots collapsed** so it never covers the replica on call entry.
+- **Developer Inspector**: always rendered — a right-docked, collapsible developer panel (`FloatingInspector`) portaled to `document.body`. Collapsed, it shows a small terminal-style launcher/toggle (`.dev-panel__toggle`, a chevron that flips ‹ / ›); expanded, it docks against the right edge as a full-height panel. It has three zones: (1) a **Live State vitals strip** pinned below the header (status pill + elapsed MM:SS, who's speaking, current objective + progress, guardrail violation counter); (2) an **Inspector tab** (objectives / guardrails / tools / Perception·Raven); (3) an **Events tab** (severity-colored CVI event console). Open/closed state and the active tab persist in localStorage under key `medical-intake.dev-panel.v3`, but it always **boots collapsed** so it never covers the face on call entry.
 
 ## FSM Transitions
 
@@ -27,56 +27,56 @@ A Tavus CVI-powered medical intake experience. React + Vite frontend with a plat
 
 ## How Objectives Work
 
-Objectives are defined on the Tavus persona and drive the intake flow. The frontend does NOT hardcode them.
+Objectives are defined on the Tavus PAL and drive the intake flow. The frontend does NOT hardcode them.
 
-1. **On app load**: `usePersonaObjectives` → `GET /api/persona/objectives` → fetches persona from Tavus API → gets `objectives_id` → fetches objectives → returns ordered list
+1. **On app load**: `usePersonaObjectives` → `GET /api/persona/objectives` → fetches PAL from Tavus API → gets `objectives_id` → fetches objectives → returns ordered list
 2. **`useExperienceState`** seeds the progress panel with the real objective names from the API
 3. **During conversation**: `InteractionBus` subscribes to Daily.js `app-message` events via `useDailyEvent`. CVI fires `conversation.objective.activated` and `conversation.objective.completed` events. These update the intake progress bar in real time.
 4. **Output variables**: `conversation.objective.completed` carries `output_variables` — a dict of field name → value. These are stored in `sessionResult.objectiveOutputs`.
 
-## Intake Objectives (managed on the persona — fetched live via `GET /api/persona/objectives`, not a local file)
+## Intake Objectives (managed on the PAL — fetched live via `GET /api/persona/objectives`, not a local file)
 
-Deployed objective chain on the current persona (`greeting → visit_documented → assessment_complete → confirmation`):
+Deployed objective chain on the current PAL (`greeting → visit_documented → assessment_complete → confirmation`):
 
 - `greeting` → outputs: `first_name`, `last_name`, `date_of_birth`
 - `visit_documented` → outputs: `visit_reason`, `visit_category`, `medical_history`, `conditions`
 - `assessment_complete` → outputs: `urgency_level`
 - `confirmation` → outputs: (none) — the final step; the patient reviews and confirms the collected intake.
 
-These are whatever the deployed persona declares — edit them in the Tavus dashboard. The frontend hardcodes no field names.
+These are whatever the deployed PAL declares — edit them in the Tavus dashboard. The frontend hardcodes no field names.
 
-## Guardrails (managed on the persona — source of truth is the deployed persona, NOT a local file)
+## Guardrails (managed on the PAL — source of truth is the deployed PAL, NOT a local file)
 
-Guardrails are created/attached on the Tavus persona directly (dashboard or the Guardrails API) and fetched live at runtime via `GET /api/persona/guardrails`. There is no `persona/guardrails.json` — do not reintroduce one. The deployed medical persona enforces three **visual** privacy guardrails:
+Guardrails are created/attached on the Tavus PAL directly (dashboard or the Guardrails API) and fetched live at runtime via `GET /api/persona/guardrails`. There is no `persona/guardrails.json` — do not reintroduce one. The deployed medical PAL enforces three **visual** privacy guardrails:
 
 - `privacy_bystander` (visual): more than one person visible during the intake
 - `privacy_environment` (visual): non-private setting (car, public space, shared room)
 - `privacy_safety` (visual): signs of distress, coercion, or an unsafe environment
 
-Clinical boundaries (never diagnose/prescribe, stay in scope) are enforced by the persona's **system prompt**, not guardrails.
+Clinical boundaries (never diagnose/prescribe, stay in scope) are enforced by the PAL's **system prompt**, not guardrails.
 
-**Actionability** (`src/lib/guardrailActions.ts` + `useGuardrailResponder`): a triggered guardrail can drive a participant-facing reaction, decided per guardrail. The inspector always logs every guardrail regardless. Current policy: `privacy_bystander` → replica speaks (pause until alone, via `conversation.respond`); `privacy_environment` → visual toast nudge; `privacy_safety` → inspector-only (never surfaced to the participant — could escalate). Default fallback: visual → speak, verbal → neither. Injected instructions carry a `[[guardrail-system]]` sentinel that `useUtteranceEvents` strips from the transcript.
+**Actionability** (`src/lib/guardrailActions.ts` + `useGuardrailResponder`): a triggered guardrail can drive a participant-facing reaction, decided per guardrail. The inspector always logs every guardrail regardless. Current policy: `privacy_bystander` → face speaks (pause until alone, via `conversation.respond`); `privacy_environment` → visual toast nudge; `privacy_safety` → inspector-only (never surfaced to the participant — could escalate). Default fallback: visual → speak, verbal → neither. Injected instructions carry a `[[guardrail-system]]` sentinel that `useUtteranceEvents` strips from the transcript.
 
 ## How the Results Hand-off Works
 
 RESULTS is the terminal FSM phase. The ResultsScreen is a thank-you card telling the patient the clinical team will review the intake before their appointment; it also has a **View summary** button that opens the clinician-facing ReportScreen. Both render inside the RESULTS phase (toggled by `showReport` in `App.tsx`) — there is no separate REPORT FSM state.
 
-The report is produced by the persona's `submit_intake_report` **post-call tool**, not by the app and not by Anthropic. After the session ends, Tavus runs the tool (an AI step fills the intake fields from the transcript) and records the rendered request on the conversation as an `application.post_call_action_executed` event. `useIntakeReport` polls `GET /api/conversation/get?conversation_id=...` (verbose) every 3s, up to 4 minutes, until that event appears, then parses its `request.body` into an `IntakeReport` (summary, chief complaint, urgency level + rationale, the collected intake fields, Raven perception notes). DOB fields are normalized via `src/lib/utils/formatDate.ts`.
+The report is produced by the PAL's `submit_intake_report` **post-call tool**, not by the app and not by Anthropic. After the session ends, Tavus runs the tool (an AI step fills the intake fields from the transcript) and records the rendered request on the conversation as an `application.post_call_action_executed` event. `useIntakeReport` polls `GET /api/conversation/get?conversation_id=...` (verbose) every 3s, up to 4 minutes, until that event appears, then parses its `request.body` into an `IntakeReport` (summary, chief complaint, urgency level + rationale, the collected intake fields, Raven perception notes). DOB fields are normalized via `src/lib/utils/formatDate.ts`.
 
 - `POST /api/conversation/post-call-result` is the tool's delivery destination — it just returns `200 { received: true }` so the tool resolves cleanly; the app reads the report back from the verbose conversation GET, not from this endpoint.
-- Utterances are still captured during the call via `useUtteranceEvents`, and the persona objectives still accumulate in `SessionResult`.
+- Utterances are still captured during the call via `useUtteranceEvents`, and the PAL objectives still accumulate in `SessionResult`.
 
 ## Magic Canvas
 
-Magic Canvas (the SDK's default Tavus-served cards) renders persona-driven cards during the call — the name text-input, the date-of-birth calendar, and the urgency question card. Submitted values flow back into the conversation.
+Magic Canvas (the SDK's default Tavus-served cards) renders PAL-driven cards during the call — the name text-input, the date-of-birth calendar, and the urgency question card. Submitted values flow back into the conversation.
 
 ## How the Developer Inspector Works
 
-The inspector is always rendered. It mounts as a **right-docked, collapsible developer panel** (`src/components/layout/FloatingInspector.tsx`) portaled to `document.body` (so an ancestor `transform` can't capture its `position: fixed`). Collapsed, it shows a small terminal-style launcher/toggle — a `.dev-panel__toggle` button with a chevron glyph that flips ‹ / ›; expanded, it docks against the right edge as a full-height panel (`.dev-panel`). Open/closed state and the active tab persist in localStorage under key `medical-intake.dev-panel.v3`, but the panel always **boots collapsed on every call entry** so it never covers the replica's face. When open, the panel mirrors its width into the `--dev-panel-inset` CSS variable so the call controls stay centered in the visible video area to its left.
+The inspector is always rendered. It mounts as a **right-docked, collapsible developer panel** (`src/components/layout/FloatingInspector.tsx`) portaled to `document.body` (so an ancestor `transform` can't capture its `position: fixed`). Collapsed, it shows a small terminal-style launcher/toggle — a `.dev-panel__toggle` button with a chevron glyph that flips ‹ / ›; expanded, it docks against the right edge as a full-height panel (`.dev-panel`). Open/closed state and the active tab persist in localStorage under key `medical-intake.dev-panel.v3`, but the panel always **boots collapsed on every call entry** so it never covers the face's face. When open, the panel mirrors its width into the `--dev-panel-inset` CSS variable so the call controls stay centered in the visible video area to its left.
 
 The panel has three zones:
 
-- **Zone 1 — Live State vitals strip** (`VitalsStrip.tsx`): always visible, pinned below the header so it never scrolls away. Row 1 is a status pill (Active / Shutting down / Ended) with a colored dot + elapsed `MM:SS`, plus who's speaking right now (Replica / You / Silence, with a pulse when not silent). Row 2 shows objective progress (`OBJ done/total` + the active objective label, dot pulsing) and a guardrail violation counter (`GR`) that turns red the instant a violation is recorded. (Optional `TURNS` / `INT` turn-taking metrics render when supplied.)
+- **Zone 1 — Live State vitals strip** (`VitalsStrip.tsx`): always visible, pinned below the header so it never scrolls away. Row 1 is a status pill (Active / Shutting down / Ended) with a colored dot + elapsed `MM:SS`, plus who's speaking right now (Replica / You / Silence — the rendered label is still "Replica", with a pulse when not silent). Row 2 shows objective progress (`OBJ done/total` + the active objective label, dot pulsing) and a guardrail violation counter (`GR`) that turns red the instant a violation is recorded. (Optional `TURNS` / `INT` turn-taking metrics render when supplied.)
 - **Zone 2 — Inspector tab**: wraps the `DeveloperInspector` (columns described below).
 - **Zone 3 — Events tab** (`EventsConsole.tsx`): a severity-colored CVI event console (see below).
 
@@ -89,11 +89,11 @@ The `DeveloperInspector` (Zone 2) renders four columns. ALL data flows from prop
 - **Objectives** — driven by `usePersonaObjectives` + the `conversation.objective.{activated,completed}` events. In summary mode (post-call), objectives are tri-state: `done` (✓ completed), `active` (○ activated but not completed before the call ended), `not-reached` (— never activated, dim). The activated-but-not-completed state is tracked via an `activated` flag set on `ObjectiveProgress` by `activateObjective` / `completeObjective`.
 - **Guardrails** — driven by `usePersonaGuardrails` (`GET /api/persona/guardrails`). Live data from Tavus, not hardcoded. If the API returns an empty list, the column renders empty (no synthetic fallback). Each entry is tagged with its modality after the name (e.g. `privacy_bystander · visual`, `privacy_environment · visual`). Live mode header reads `Guardrails scanning`; summary mode reads `Guardrails configured` (we don't track triggers, so we don't claim "passed").
 - **LLM Tools** — driven by `usePersonaTools` (`GET /api/persona/tools` → `layers.llm.tools` + `layers.perception.visual_tools` + `layers.perception.audio_tools`, deduped by name). A tool flips to ✓ once the matching `conversation.tool_call` or `conversation.perception_tool_call` event has fired during the session (tracked by `useToolCallEvents`).
-- **Perception · Raven** — combined visual + audio awareness stream. Appends each new observation from `user_visual_analysis` / `user_audio_analysis` (carried on `conversation.utterance` events via `useUtteranceEvents` — the only thing we still read from that event) and types out the latest entry one word at a time. Header dims to "disabled" when the persona's `perception_model` is `off`. Empty state shows `awaiting…`.
+- **Perception · Raven** — combined visual + audio awareness stream. Appends each new observation from `user_visual_analysis` / `user_audio_analysis` (carried on `conversation.utterance` events via `useUtteranceEvents` — the only thing we still read from that event) and types out the latest entry one word at a time. Header dims to "disabled" when the PAL's `perception_model` is `off`. Empty state shows `awaiting…`.
 
 ## Inspector Data Purity
 
-Every value rendered in `DeveloperInspector` / `FloatingInspector` flows from props sourced from the Tavus API (via `usePersonaObjectives` / `usePersonaGuardrails` / `usePersonaTools`) or live CVI events (via `useObjectiveEvents` / `useToolCallEvents` / `useUtteranceEvents` / `usePerceptionAnalysis`). There are no inline `DEFAULT_*` / `LOCAL_*` / `FALLBACK_*` arrays populating inspector columns. `useGuardrailEvents` builds its tracking config from whatever guardrails the persona returns; no labels are hardcoded.
+Every value rendered in `DeveloperInspector` / `FloatingInspector` flows from props sourced from the Tavus API (via `usePersonaObjectives` / `usePersonaGuardrails` / `usePersonaTools`) or live CVI events (via `useObjectiveEvents` / `useToolCallEvents` / `useUtteranceEvents` / `usePerceptionAnalysis`). There are no inline `DEFAULT_*` / `LOCAL_*` / `FALLBACK_*` arrays populating inspector columns. `useGuardrailEvents` builds its tracking config from whatever guardrails the PAL returns; no labels are hardcoded.
 
 ## Typography
 
@@ -105,9 +105,9 @@ The app ships two self-hosted typefaces (no Google Fonts):
 
 - `POST /api/conversation/create` — creates a Tavus conversation. Sets `properties.enable_closed_captions: true` so the live transcript stream feeds the TranscriptPanel, and `properties.max_call_duration: 600` for the 10-minute server-enforced cap.
 - `POST /api/conversation/end` — ends a conversation.
-- `GET /api/persona/objectives` — persona → objectives_id → ordered objective list.
-- `GET /api/persona/guardrails` — persona → guardrails_id → guardrail data array.
-- `GET /api/persona/tools` — persona → `layers.llm.tools` + perception tools + `perception_model`.
+- `GET /api/persona/objectives` — PAL → objectives_id → ordered objective list.
+- `GET /api/persona/guardrails` — PAL → guardrails_id → guardrail data array.
+- `GET /api/persona/tools` — PAL → `layers.llm.tools` + perception tools + `perception_model`.
 - `GET /api/conversation/get?conversation_id=...` — fetches a conversation with `verbose=true` (includes the `events[]` array). `useIntakeReport` polls this post-call for the `submit_intake_report` tool output.
 - `POST /api/conversation/post-call-result` — delivery target for the `submit_intake_report` post-call tool; returns `200 { received: true }`.
 
@@ -133,11 +133,11 @@ Events arrive via `useDailyEvent("app-message")` from `@daily-co/daily-react` an
 - `conversation.perception_tool_call` — Raven fired a visual/audio tool, has `properties.name`
 - `conversation.tool_call` — LLM called a tool (e.g. `end_conversation`), has `properties.name`
 - `conversation.utterance` — single-shot final-transcript event. We **do not** consume its speech text (the streaming event is authoritative); we only read the Raven awareness fields `user_visual_analysis` / `user_audio_analysis` that ride on user-role events.
-- `conversation.utterance.streaming` — progressive transcript for **both** user and replica. Has `properties.inference_id` (per-turn ID), `properties.role` (`"user"` | `"replica"`), `properties.text` (accumulated, not delta), `properties.final` (boolean). All transcript text in the app derives from this event. Reflects what was actually spoken (correct on interrupt). Ordered by the event's `seq` field (globally monotonic) so out-of-order arrivals still render chronologically.
+- `conversation.utterance.streaming` — progressive transcript for **both** user and face. Has `properties.inference_id` (per-turn ID), `properties.role` (`"user"` | `"replica"`), `properties.text` (accumulated, not delta), `properties.final` (boolean). All transcript text in the app derives from this event. Reflects what was actually spoken (correct on interrupt). Ordered by the event's `seq` field (globally monotonic) so out-of-order arrivals still render chronologically.
 
 ## Turn Detection (Sparrow-1)
 
-Configured on the persona under `layers.conversational_flow` (managed on Tavus):
+Configured on the PAL under `layers.conversational_flow` (managed on Tavus):
 - `turn_taking_patience: "high"` — waits longer before speaking (patient may be slow)
 - `replica_interruptibility: "verylow"` — AI is rarely interrupted mid-sentence
 - `voice_isolation: "near"` — only picks up the patient's voice, not ambient
@@ -148,7 +148,7 @@ Setup is manual. Users copy `.env.example` to `.env`, fill in `TAVUS_API_KEY`, s
 
 ## Scripts
 
-- The persona (system prompt, objectives, guardrails, layers) is managed on Tavus directly (dashboard or API) — the deployed persona is the source of truth. There is no `create-persona` script and no local persona definition files; point `presets[0].persona_id` at a Tavus persona (or `npm run init` to copy a reference one).
+- The PAL (system prompt, objectives, guardrails, layers) is managed on Tavus directly (dashboard or API) — the deployed PAL is the source of truth. There is no `create-persona` script and no local PAL definition files; point `presets[0].persona_id` at a Tavus PAL (or `npm run init` to copy a reference one).
 - `npm run validate` — Validates config JSON against Zod schemas
 - `npm run check-env` — Validates required env vars
-- `npm run init` — Copies a reference persona into your Tavus account and writes its `persona_id` into the preset
+- `npm run init` — Copies a reference PAL into your Tavus account and writes its `persona_id` into the preset

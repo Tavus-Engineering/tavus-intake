@@ -35,13 +35,13 @@ The app boots directly into LOBBY (there is no WelcomeScreen; `useExperienceStat
 
 ### 1. App Startup
 
-When `App.tsx` mounts, three persona hooks fire in parallel:
+When `App.tsx` mounts, three PAL hooks fire in parallel:
 
-- `usePersonaObjectives` → `GET /api/persona/objectives` → persona → `objectives_id` → ordered objective list with labels (used by `useExperienceState` to seed progress)
-- `usePersonaGuardrails` → `GET /api/persona/guardrails` → persona → `guardrails_id` → `data` array of `{ guardrail_name, guardrail_prompt, modality }` (used live by the inspector and `useGuardrailEvents`)
-- `usePersonaTools` → `GET /api/persona/tools` → persona → `layers.llm.tools`, perception tools, `perception_model`, and a `layers` info object describing the LLM model, TTS engine, Perception model, and Sparrow turn-detection model. Drives the inspector's LLM TOOLS column and PERCEPTION column header.
+- `usePersonaObjectives` → `GET /api/persona/objectives` → PAL → `objectives_id` → ordered objective list with labels (used by `useExperienceState` to seed progress)
+- `usePersonaGuardrails` → `GET /api/persona/guardrails` → PAL → `guardrails_id` → `data` array of `{ guardrail_name, guardrail_prompt, modality }` (used live by the inspector and `useGuardrailEvents`)
+- `usePersonaTools` → `GET /api/persona/tools` → PAL → `layers.llm.tools`, perception tools, `perception_model`, and a `layers` info object describing the LLM model, TTS engine, Perception model, and Sparrow turn-detection model. Drives the inspector's LLM TOOLS column and PERCEPTION column header.
 
-Everything is fetched from the live persona — no hardcoded objective/guardrail/tool lists.
+Everything is fetched from the live PAL — no hardcoded objective/guardrail/tool lists.
 
 ### 2. Lobby Entry (Conversation Pre-creation)
 
@@ -57,7 +57,7 @@ When the patient clicks Join:
 - FSM advances to INTRO
 - `IntakeScreen` mounts `VideoProvider` (Daily.js `DailyProvider`)
 - The Daily.js client connects to the conversation URL returned by Tavus
-- The AI coordinator's replica appears and begins the opening greeting
+- The AI coordinator's face appears and begins the opening greeting
 
 ### 4. Live Intake Session (INTRO → COLLECTING → RESULTS)
 
@@ -67,11 +67,11 @@ During the session, `InteractionBus` subscribes to `app-message` events from Dai
 - `conversation.objective.completed` → `useObjectiveEvents` → `experience.completeObjective(name, outputs)`. The first one transitions the FSM from INTRO to COLLECTING; `objectiveOutputs` accumulates.
 - `conversation.tool_call` → `useToolCallEvents` flips the matching tool to ✓ in the inspector. If the tool name is `end_conversation`, `IntakeScreen` initiates the leave flow.
 - `conversation.perception_tool_call` → `useToolCallEvents` flips the matching perception tool to ✓; `useGuardrailEvents` checks for visual guardrail violations.
-- `conversation.utterance.streaming` (BOTH user and replica, progressive) → `useUtteranceEvents` upserts an entry keyed by `inference_id`; subsequent chunks REPLACE the entry's text in place (text is accumulated, not delta), so the displayed text reflects what was actually spoken if interrupted. Entries are ordered by Tavus' `seq` so out-of-order arrivals over the data channel still render chronologically. Per Tavus docs this is the canonical event for both roles.
+- `conversation.utterance.streaming` (BOTH user and face, progressive) → `useUtteranceEvents` upserts an entry keyed by `inference_id`; subsequent chunks REPLACE the entry's text in place (text is accumulated, not delta), so the displayed text reflects what was actually spoken if interrupted. Entries are ordered by Tavus' `seq` so out-of-order arrivals over the data channel still render chronologically. Per Tavus docs this is the canonical event for both roles.
 - `conversation.utterance` (single-shot final) → `useUtteranceEvents` reads ONLY the Raven awareness fields (`user_visual_analysis`, `user_audio_analysis`) off this event; the speech payload is intentionally ignored to avoid double-rendering.
 - `conversation.perception-analysis` → `usePerceptionAnalysis` parses the end-of-call Raven markdown into `PerceptionObservation[]`.
 
-The leave flow runs when the user hits End intake / the title-bar close, when the replica fires the `end_conversation` tool, OR when the title-bar 10-minute timer hits the cap. `IntakeScreen.initiateLeave` calls `conversation.end()`, then waits up to `PERCEPTION_WAIT_MS` (5s) for the perception-analysis event to arrive before calling `experience.finishSession(observations)`. `finishSession`:
+The leave flow runs when the user hits End intake / the title-bar close, when the face fires the `end_conversation` tool, OR when the title-bar 10-minute timer hits the cap. `IntakeScreen.initiateLeave` calls `conversation.end()`, then waits up to `PERCEPTION_WAIT_MS` (5s) for the perception-analysis event to arrive before calling `experience.finishSession(observations)`. `finishSession`:
 1. Stores `perceptionObservations` in state
 2. Advances the FSM to RESULTS
 
@@ -83,7 +83,7 @@ The ResultsScreen receives `experience.sessionResult: SessionResult`. It:
 
 ### 6. ReportScreen (within RESULTS)
 
-When **View summary** is clicked, `App.tsx` renders the ReportScreen instead of the thank-you card (both live inside the RESULTS phase). The report is produced by the persona's `submit_intake_report` **post-call tool** — not by the app, and not by Anthropic. Once the session ends, Tavus runs the tool (an AI step fills the intake fields from the transcript) and records it on the conversation as an `application.post_call_action_executed` event. `useIntakeReport` polls `GET /api/conversation/get?...` (verbose) every 3s, up to 4 minutes, until that event appears, then parses its `request.body` into an `IntakeReport` (summary, chief complaint, urgency level + rationale, intake fields, perception notes). It shows a loading state while polling and, on timeout, a friendly error with a **Try again** button that re-pulls the conversation and restarts the poll window (the tool sometimes lands a little late). `POST /api/conversation/post-call-result` is the tool's delivery endpoint (it just acks `200`); the app reads the report back from the verbose GET.
+When **View summary** is clicked, `App.tsx` renders the ReportScreen instead of the thank-you card (both live inside the RESULTS phase). The report is produced by the PAL's `submit_intake_report` **post-call tool** — not by the app, and not by Anthropic. Once the session ends, Tavus runs the tool (an AI step fills the intake fields from the transcript) and records it on the conversation as an `application.post_call_action_executed` event. `useIntakeReport` polls `GET /api/conversation/get?...` (verbose) every 3s, up to 4 minutes, until that event appears, then parses its `request.body` into an `IntakeReport` (summary, chief complaint, urgency level + rationale, intake fields, perception notes). It shows a loading state while polling and, on timeout, a friendly error with a **Try again** button that re-pulls the conversation and restarts the poll window (the tool sometimes lands a little late). `POST /api/conversation/post-call-result` is the tool's delivery endpoint (it just acks `200`); the app reads the report back from the verbose GET.
 
 RESULTS is the terminal phase.
 

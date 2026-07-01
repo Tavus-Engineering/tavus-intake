@@ -2,7 +2,7 @@
 
 ## What Lives Here
 
-This is the React + Vite frontend application. It renders the medical intake experience: a real hair-check lobby (mounted on first load), the live CVI session with a transcript panel and call control bar, a patient-facing results card, and a clinician-facing intake report. The ResultsScreen thanks the patient and offers a **View summary** button that opens the ReportScreen — an intake summary built from the persona's `submit_intake_report` post-call tool (read back from the conversation, no Anthropic key).
+This is the React + Vite frontend application. It renders the medical intake experience: a real hair-check lobby (mounted on first load), the live CVI session with a transcript panel and call control bar, a patient-facing results card, and a clinician-facing intake report. The ResultsScreen thanks the patient and offers a **View summary** button that opens the ReportScreen — an intake summary built from the PAL's `submit_intake_report` post-call tool (read back from the conversation, no Anthropic key).
 
 ## Structure
 
@@ -59,7 +59,7 @@ src/
 │   │                            selectable / copy-pasteable with a Copy all
 │   │                            button next to the ×. Driven by
 │   │                            conversation.utterance.streaming for BOTH
-│   │                            user and replica — one entry per inference_id,
+│   │                            user and face — one entry per inference_id,
 │   │                            text grows as chunks arrive, entries ordered
 │   │                            by Tavus' `seq`.
 │   └── ui/
@@ -69,17 +69,17 @@ src/
 │   ├── useExperienceState.ts  FSM state machine + objective progress tracking
 │   ├── useObjectiveEvents.ts  conversation.objective.activated / .completed
 │   ├── useGuardrailEvents.ts  Detects visual guardrail violations
-│   ├── useGuardrailResponder.ts  Drives the replica's in-character reply to an actionable guardrail via conversation.respond
+│   ├── useGuardrailResponder.ts  Drives the face's in-character reply to an actionable guardrail via conversation.respond
 │   ├── usePerceptionAnalysis.ts  Parses Raven end-of-call analysis event
 │   ├── useToolCallEvents.ts   Tracks tool_call + perception_tool_call names
 │   ├── useUtteranceEvents.ts  conversation.utterance.streaming for BOTH user
-│   │                          and replica (keyed by inference_id, text grows
+│   │                          and face (keyed by inference_id, text grows
 │   │                          as chunks arrive, ordered by seq) → unified
 │   │                          running transcript. Also extracts Raven
 │   │                          awareness fields off the single-shot
 │   │                          conversation.utterance (its speech payload is
 │   │                          intentionally ignored to avoid double-rendering).
-│   ├── useSpeakingState.ts       Tracks who's speaking (replica / you / silence) for the vitals strip
+│   ├── useSpeakingState.ts       Tracks who's speaking (face / you / silence) for the vitals strip
 │   ├── useEventLog.ts            Accumulates CVI events for the Events console (consecutive heartbeats folded)
 │   ├── useElapsedTime.ts         MM:SS elapsed-time counter for the title-bar timer
 │   ├── useDevPanel.ts            Persists FloatingInspector open/closed state + active tab in localStorage
@@ -123,7 +123,7 @@ The app boots directly into LOBBY — `useExperienceState` maps the initial/empt
 - User actions (`goToLobby`, `goToIntake`)
 - CVI events (first `conversation.objective.completed` → COLLECTING; leave flow → RESULTS)
 
-There is no preset menu and no custom persona wizard. The single preset from `config/presets.config.json` is the only experience — `App.tsx` reads `presetsConfig.presets[0]` directly.
+There is no preset menu and no custom PAL wizard. The single preset from `config/presets.config.json` is the only experience — `App.tsx` reads `presetsConfig.presets[0]` directly.
 
 ### Conversation Pre-creation
 
@@ -133,9 +133,9 @@ The CVI conversation is created on entry to LOBBY — *in parallel* with the pat
 
 All state logic lives in `src/hooks/`. Screens consume hooks and pass data as props to components. Components never make API calls or manage complex async state.
 
-### Live persona — no hardcoded lists
+### Live PAL — no hardcoded lists
 
-`usePersonaObjectives`, `usePersonaGuardrails`, and `usePersonaTools` fetch the persona's objectives, guardrails, and tools from the Tavus API at startup. The frontend never hardcodes objective names, guardrail names, tool names, or the perception model — every signal in the Developer Inspector flows from props sourced from the Tavus API or live CVI events. There are no inline `DEFAULT_*` / `LOCAL_*` / `FALLBACK_*` arrays populating inspector columns; if a hook returns an empty list, the corresponding column renders empty.
+`usePersonaObjectives`, `usePersonaGuardrails`, and `usePersonaTools` fetch the PAL's objectives, guardrails, and tools from the Tavus API at startup. The frontend never hardcodes objective names, guardrail names, tool names, or the perception model — every signal in the Developer Inspector flows from props sourced from the Tavus API or live CVI events. There are no inline `DEFAULT_*` / `LOCAL_*` / `FALLBACK_*` arrays populating inspector columns; if a hook returns an empty list, the corresponding column renders empty.
 
 ### Typography
 
@@ -153,7 +153,7 @@ Two self-hosted typefaces (no Google Fonts):
    - `useToolCallEvents` — tool_call + perception_tool_call → flips inspector tools to ✓
    - `useUtteranceEvents` — utterance → appended to the transcript array
    - `usePerceptionAnalysis` — perception-analysis (end-of-call) → parsed observations
-4. `IntakeScreen` also registers its own handler for `conversation.tool_call` to detect the replica firing `end_conversation`, which initiates the leave flow.
+4. `IntakeScreen` also registers its own handler for `conversation.tool_call` to detect the face firing `end_conversation`, which initiates the leave flow.
 5. `useExperienceState` reacts to objective updates and advances the FSM.
 
 ### API Calls Go Through Proxies
@@ -178,11 +178,11 @@ The call control bar at the bottom of the video frame has 4 monochrome buttons:
 3. CC (closed captions) — opens the `TranscriptPanel` beside the video (the video shrinks to make room — no overlay)
 4. End intake (leave flow)
 
-The `TranscriptPanel` mounts as an in-flow flex item when the CC button is pressed (the video shrinks to make room). Its live captions come from `useUtteranceEvents`, which listens to `conversation.utterance.streaming` — the canonical transcript event for BOTH user and replica (one entry per `inference_id`, text grows as chunks arrive, entries ordered by Tavus' `seq`). There is no polling. The single-shot `conversation.utterance` is read only for Raven awareness fields (`user_visual_analysis`, `user_audio_analysis`) that flow into the inspector; its speech payload is ignored. The transcript is selectable / copy-pasteable, with a "Copy all" button next to the close ×, and an integrated text input at the bottom sends `conversation.respond` events back to the replica.
+The `TranscriptPanel` mounts as an in-flow flex item when the CC button is pressed (the video shrinks to make room). Its live captions come from `useUtteranceEvents`, which listens to `conversation.utterance.streaming` — the canonical transcript event for BOTH user and face (one entry per `inference_id`, text grows as chunks arrive, entries ordered by Tavus' `seq`). There is no polling. The single-shot `conversation.utterance` is read only for Raven awareness fields (`user_visual_analysis`, `user_audio_analysis`) that flow into the inspector; its speech payload is ignored. The transcript is selectable / copy-pasteable, with a "Copy all" button next to the close ×, and an integrated text input at the bottom sends `conversation.respond` events back to the face.
 
 The Developer Inspector is rendered as a `FloatingInspector` — a right-docked, collapsible developer panel with two tabs ("inspector" + "events") portaled to `document.body`. Collapsed it shows a small terminal-style toggle; expanded it docks against the right edge as a full-height panel with a pinned Live State vitals strip below the header. Always rendered during the call. The running transcript is NOT a tab here — it lives in the separate `TranscriptPanel`. Open/closed state + active tab persist in localStorage under `medical-intake.dev-panel.v3`; the panel always boots collapsed.
 
-During the call Magic Canvas renders persona-driven cards (the name text-input, the date-of-birth calendar, and the urgency question card). Submitted values flow back into the conversation context.
+During the call Magic Canvas renders PAL-driven cards (the name text-input, the date-of-birth calendar, and the urgency question card). Submitted values flow back into the conversation context.
 
 ### ResultsScreen
 
@@ -192,7 +192,7 @@ The Developer Inspector mounts as a right-docked, collapsible `FloatingInspector
 
 ### ReportScreen
 
-Clinician-facing intake summary, shown inside the RESULTS phase when **View summary** is clicked. Rendered from the `useIntakeReport` hook: after the call ends, the persona's `submit_intake_report` post-call tool runs server-side (an AI step fills the fields from the transcript) and Tavus records the result on the conversation as an `application.post_call_action_executed` event. `useIntakeReport` polls `GET /api/conversation/get?...` (verbose) every 3s, up to 4 minutes, until that event appears, then parses its `request.body` into an `IntakeReport` (summary, chief complaint, urgency level + rationale, the collected intake fields, Raven perception notes). DOB fields are normalized via `src/lib/utils/formatDate.ts`. The screen shows a loading state while polling, a friendly error with a **Try again** button if it times out (re-pulls the conversation and restarts the poll window), and a back button to return to the thank-you card. No Anthropic key is involved — the summary is produced entirely by the Tavus post-call tool.
+Clinician-facing intake summary, shown inside the RESULTS phase when **View summary** is clicked. Rendered from the `useIntakeReport` hook: after the call ends, the PAL's `submit_intake_report` post-call tool runs server-side (an AI step fills the fields from the transcript) and Tavus records the result on the conversation as an `application.post_call_action_executed` event. `useIntakeReport` polls `GET /api/conversation/get?...` (verbose) every 3s, up to 4 minutes, until that event appears, then parses its `request.body` into an `IntakeReport` (summary, chief complaint, urgency level + rationale, the collected intake fields, Raven perception notes). DOB fields are normalized via `src/lib/utils/formatDate.ts`. The screen shows a loading state while polling, a friendly error with a **Try again** button if it times out (re-pulls the conversation and restarts the poll window), and a back button to return to the thank-you card. No Anthropic key is involved — the summary is produced entirely by the Tavus post-call tool.
 
 ## Hook Details
 
@@ -220,11 +220,11 @@ Manages conversation lifecycle. Exposes:
 
 ### usePersonaObjectives / usePersonaGuardrails / usePersonaTools
 
-Three parallel hooks that fetch persona structure live at startup:
+Three parallel hooks that fetch PAL structure live at startup:
 
 - `usePersonaObjectives` returns the ordered objective list with labels, used by `useExperienceState` to seed progress.
 - `usePersonaGuardrails` returns the `GuardrailDefinition[]` array — passed into the inspector and used to build the live `useGuardrailEvents` config.
-- `usePersonaTools` returns `{ llmTools, visualTools, audioTools, perceptionModel, layers }`. The first three are deduped by name in `App.tsx` and rendered in the inspector's LLM TOOLS column. The `perceptionModel` string is used to dim the Perception · Raven column to "disabled" when the persona's `perception_model` is `off`. `layers` is plumbed through the app for future use.
+- `usePersonaTools` returns `{ llmTools, visualTools, audioTools, perceptionModel, layers }`. The first three are deduped by name in `App.tsx` and rendered in the inspector's LLM TOOLS column. The `perceptionModel` string is used to dim the Perception · Raven column to "disabled" when the PAL's `perception_model` is `off`. `layers` is plumbed through the app for future use.
 
 ### useObjectiveEvents
 
@@ -240,7 +240,7 @@ Listens for both `conversation.tool_call` (LLM function calls) and `conversation
 
 ### useUtteranceEvents
 
-Listens for `conversation.utterance.streaming` (the canonical transcript event for BOTH user and replica) and accumulates `{ id, role, text, timestamp }` entries — keyed by `inference_id`, text grows as chunks arrive, ordered by `seq`. Powers the TranscriptPanel; never auto-pruned. It also reads the single-shot `conversation.utterance` event, but only for the Raven awareness fields (`user_visual_analysis` / `user_audio_analysis`) — that event's speech payload is ignored.
+Listens for `conversation.utterance.streaming` (the canonical transcript event for BOTH user and face) and accumulates `{ id, role, text, timestamp }` entries — keyed by `inference_id`, text grows as chunks arrive, ordered by `seq`. Powers the TranscriptPanel; never auto-pruned. It also reads the single-shot `conversation.utterance` event, but only for the Raven awareness fields (`user_visual_analysis` / `user_audio_analysis`) — that event's speech payload is ignored.
 
 ### usePerceptionAnalysis
 
@@ -248,11 +248,11 @@ Listens once for the end-of-call `conversation.perception-analysis` event, parse
 
 ### useIntakeReport
 
-Enabled once the FSM reaches RESULTS. Polls `GET /api/conversation/get?conversation_id=...` (verbose) every 3s, up to 4 minutes, looking for the `application.post_call_action_executed` event emitted by the persona's `submit_intake_report` post-call tool. When found, parses the tool's `request.body` into an `IntakeReport` (summary, chief complaint, urgency level + rationale, intake fields, perception notes; DOB values formatted via `formatDate`). Exposes `{ report, isLoading, error, retry }` — `isLoading` while polling, `error` on timeout, and `retry()` to re-pull the conversation and restart the poll window from scratch. The post-call tool runs a couple of minutes *after* the session ends, which is why this polls rather than fetching once.
+Enabled once the FSM reaches RESULTS. Polls `GET /api/conversation/get?conversation_id=...` (verbose) every 3s, up to 4 minutes, looking for the `application.post_call_action_executed` event emitted by the PAL's `submit_intake_report` post-call tool. When found, parses the tool's `request.body` into an `IntakeReport` (summary, chief complaint, urgency level + rationale, intake fields, perception notes; DOB values formatted via `formatDate`). Exposes `{ report, isLoading, error, retry }` — `isLoading` while polling, `error` on timeout, and `retry()` to re-pull the conversation and restart the poll window from scratch. The post-call tool runs a couple of minutes *after* the session ends, which is why this polls rather than fetching once.
 
 ## What to Change for a New Use Case
 
-For most changes (different intake fields, different persona, different branding), you **don't need to modify any frontend code**. The persona, objectives, guardrails, and config files drive the experience.
+For most changes (different intake fields, different PAL, different branding), you **don't need to modify any frontend code**. The PAL, objectives, guardrails, and config files drive the experience.
 
 You'd modify `src/` if you need to:
 - Add or remove screens (change the FSM in `useExperienceState` and `App.tsx`)
