@@ -10,7 +10,7 @@ The core real-time video intake session is powered by Tavus CVI, which uses Dail
 
 ## Faces and PALs
 
-A **face** is the AI's video face/voice — a Phoenix-rendered video avatar attached to the PAL via `replica_id`. Browse completed faces at [maker.tavus.io/dev/faces](https://maker.tavus.io/dev/faces) and paste the desired ID into `replica_id` in `config/presets.config.json` (or leave it unset to use the PAL's default face).
+A **face** is the AI's on-screen likeness and voice — a Phoenix-rendered video avatar attached to the PAL via `replica_id`. Browse completed faces at [maker.tavus.io/dev/faces](https://maker.tavus.io/dev/faces) and paste the desired ID into `replica_id` in `config/presets.config.json` (or leave it unset to use the PAL's default face).
 
 A **PAL** is the AI's complete identity — system prompt, objectives, guardrails, perception layer, conversational flow layer. It's created and edited in the [Tavus dashboard](https://maker.tavus.io/dev/pals) or via the Tavus API — the deployed PAL is the source of truth, and the app references it by `persona_id` in `config/presets.config.json`. There are no local PAL definition files; the app fetches objectives, guardrails, and tools live at runtime.
 

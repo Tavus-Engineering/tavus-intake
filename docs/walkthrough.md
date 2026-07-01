@@ -13,7 +13,7 @@ cp .env.example .env
 
 Open `.env` and fill in the values. Each variable is documented inline:
 
-1. **`TAVUS_API_KEY`** — get one at [platform.tavus.io/api-keys](https://platform.tavus.io/api-keys). Required.
+1. **`TAVUS_API_KEY`** — get one at [maker.tavus.io/dev/api-keys](https://maker.tavus.io/dev/api-keys). Required.
 
 All Tavus API calls go to production (`https://tavusapi.com`) — the base URL is hardcoded, not an env var.
 

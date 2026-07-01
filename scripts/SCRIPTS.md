@@ -53,7 +53,7 @@ Validates that required environment variables are set before the dev server star
 
 | Variable | Required | Notes |
 |----------|----------|-------|
-| `TAVUS_API_KEY` | Yes | Must be set — copy `.env.example` to `.env` and paste in your key from [platform.tavus.io/api-keys](https://platform.tavus.io/api-keys) |
+| `TAVUS_API_KEY` | Yes | Must be set — copy `.env.example` to `.env` and paste in your key from [maker.tavus.io/dev/api-keys](https://maker.tavus.io/dev/api-keys) |
 
 > `persona_id` and `replica_id` are **not** env vars — they live in `config/presets.config.json` (`presets[0]`), the single source of truth. `check-env` does not check them; pick an existing PAL at [maker.tavus.io/dev/pals](https://maker.tavus.io/dev/pals) and paste its ID in.
 

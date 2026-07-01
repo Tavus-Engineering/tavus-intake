@@ -2,7 +2,7 @@
 
 A forkable starter kit for AI-powered medical intake, built on [Tavus](https://tavus.io). Clone it, configure the PAL, and ship a real-time video intake experience where patients complete a structured pre-appointment intake with an AI coordinator that sees, hears, and responds to them in real time.
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FTavus-Engineering%2Ftavus-intake&project-name=tavus-intake&repository-name=tavus-intake&env=TAVUS_API_KEY&envDescription=Your%20Tavus%20API%20key%20%28required%29.&envLink=https%3A%2F%2Fplatform.tavus.io%2Fapi-keys)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FTavus-Engineering%2Ftavus-intake&project-name=tavus-intake&repository-name=tavus-intake&env=TAVUS_API_KEY&envDescription=Your%20Tavus%20API%20key%20%28required%29.&envLink=https%3A%2F%2Fmaker.tavus.io%2Fdev%2Fapi-keys)
 
 > One-click deploy to Vercel. You'll be prompted for `TAVUS_API_KEY` (required). The `persona_id`/`replica_id` ship in `config/presets.config.json`, so they aren't deployment env vars.
 
@@ -40,7 +40,7 @@ You'll need basic familiarity with the terminal (running commands, navigating di
 |---|---|---|
 | **Node.js v18+** | [nodejs.org](https://nodejs.org) (LTS recommended — this also installs npm) | `node -v` and `npm -v` |
 | **Git** | [git-scm.com](https://git-scm.com/downloads) | `git --version` |
-| **Tavus account + API key** | Sign up at [platform.tavus.io](https://platform.tavus.io), then go to [API Keys](https://platform.tavus.io/api-keys) | You'll paste the key during setup |
+| **Tavus account + API key** | Sign up at [maker.tavus.io](https://maker.tavus.io), then go to [API Keys](https://maker.tavus.io/dev/api-keys) | You'll paste the key during setup |
 | **Camera + microphone** | Built-in or external — the intake is a live video call with the AI | Test with your browser's permission settings before starting |
 | **Modern browser** | Chrome, Firefox, or Edge recommended. Safari has partial WebRTC support. Mobile browsers are not supported. | The app uses WebRTC (via Daily.js) for real-time video — requires a desktop browser. |
 | **AI coding assistant** *(recommended)* | [Claude Code](https://docs.anthropic.com/en/docs/claude-code) (`npm install -g @anthropic-ai/claude-code`) or [Cursor](https://cursor.com) | Not required, but highly recommended for customization |
@@ -69,7 +69,7 @@ cp .env.example .env
 ```
 
 Then open `.env` and paste in:
-- `TAVUS_API_KEY` — from [platform.tavus.io/api-keys](https://platform.tavus.io/api-keys)
+- `TAVUS_API_KEY` — from [maker.tavus.io/dev/api-keys](https://maker.tavus.io/dev/api-keys)
 
 The `persona_id` and `replica_id` are set in `config/presets.config.json` (under `presets[0]`), which is the single source of truth:
 - `persona_id` — pick an existing PAL from [maker.tavus.io/dev/pals](https://maker.tavus.io/dev/pals), or run `npm run init` (see below) to copy a reference PAL into your account and have the new ID written to the preset
@@ -184,9 +184,9 @@ For other platforms, adapt `api/*.ts` to your serverless runtime or add a lightw
 | Problem | Cause | Fix |
 |---|---|---|
 | `No .env file found` | Haven't created `.env` yet | Copy `.env.example` to `.env` and fill in the values |
-| `Missing required: TAVUS_API_KEY` | `.env` exists but key is empty | Add the key to `.env` from [platform.tavus.io/api-keys](https://platform.tavus.io/api-keys) |
+| `Missing required: TAVUS_API_KEY` | `.env` exists but key is empty | Add the key to `.env` from [maker.tavus.io/dev/api-keys](https://maker.tavus.io/dev/api-keys) |
 | Conversation fails — no PAL | `persona_id` not set in `config/presets.config.json` | Pick an existing PAL at [maker.tavus.io/dev/pals](https://maker.tavus.io/dev/pals) and paste its ID into `presets[0].persona_id` (or run `npm run init` to copy a reference PAL) |
-| `Tavus API error 401` | Invalid API key | Verify your key at [platform.tavus.io/api-keys](https://platform.tavus.io/api-keys) |
+| `Tavus API error 401` | Invalid API key | Verify your key at [maker.tavus.io/dev/api-keys](https://maker.tavus.io/dev/api-keys) |
 | Camera/mic not working | Browser permissions blocked | Click the lock/camera icon in the address bar and allow access. HTTPS is required in production. |
 | Magic Canvas cards not rendering | Magic Canvas is a preview feature that must be enabled for your account on production | The app talks to production (`https://tavusapi.com`) only; confirm with Tavus that Magic Canvas is enabled on your account |
 | Lobby shows spinner indefinitely | Conversation creation failed | Check browser console for API errors. Verify `TAVUS_API_KEY` is set, and that `persona_id`/`replica_id` in `config/presets.config.json` are correct |
@@ -292,7 +292,7 @@ The PAL itself (identity, intake objectives, guardrails, layers) is managed on T
 
 ```bash
 # Server-side only (no VITE_ prefix — never in browser bundle)
-TAVUS_API_KEY=            # Required — from https://platform.tavus.io/api-keys
+TAVUS_API_KEY=            # Required — from https://maker.tavus.io/dev/api-keys
 ```
 
 > **Note**: all Tavus API calls go to production (`https://tavusapi.com`) — the base URL is hardcoded in `api/_lib/handlers/tavus.ts`, not configurable.
