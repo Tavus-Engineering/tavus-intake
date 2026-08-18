@@ -286,15 +286,4 @@ If you want to understand the system deeply enough to reconfigure it for a diffe
 4. src/SRC.md             ← Frontend architecture (only if modifying the app)
 ```
 
-The PAL itself (identity, intake objectives, guardrails, layers) is managed on Tavus — see [persona/README.md](persona/README.md) and the [Tavus PAL docs](https://docs.tavus.io/sections/conversational-video-interface/pal/overview). Items 2-4 are needed only if you're changing the infrastructure or frontend code.
-
-## Environment Variables
-
-```bash
-# Server-side only (no VITE_ prefix — never in browser bundle)
-TAVUS_API_KEY=            # Required — from https://maker.tavus.io/dev/api-keys
-```
-
-> **Note**: all Tavus API calls go to production (`https://tavusapi.com`) — the base URL is hardcoded in `api/_lib/handlers/tavus.ts`, not configurable.
-
-> **PAL & face**: These are **not** environment variables. Set `persona_id` and `replica_id` in `config/presets.config.json` (under `presets[0]`) — that file is the single source of truth.
+The PAL itself (identity, intake objectives, guardrails
